@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F2D3C"/>
+      <stop offset="1" stop-color="#081820"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3FE0D0"/>
+      <stop offset="1" stop-color="#1A9FB0"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg)"/>
+  <path d="M128 30 L208 60 V122 C208 172 174 208 128 228 C82 208 48 172 48 122 V60 Z"
+        fill="#0B2230" stroke="url(#shield)" stroke-width="12" stroke-linejoin="round" filter="url(#glow)"/>
+  <text x="128" y="142" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="800"
+        font-size="76" letter-spacing="2" fill="#FFFFFF">ID</text>
+  <g stroke="#3FE0D0" stroke-width="5" fill="none" stroke-linecap="round">
+    <path d="M96 176 H160"/>
+    <path d="M128 176 V160"/>
+  </g>
+  <g fill="#3FE0D0">
+    <circle cx="96" cy="176" r="8"/>
+    <circle cx="128" cy="176" r="8"/>
+    <circle cx="160" cy="176" r="8"/>
+  </g>
+</svg>

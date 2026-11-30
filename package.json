@@ -1,0 +1,318 @@
+{
+  "name": "al-id-sentinel",
+  "displayName": "AL ID Sentinel",
+  "description": "Collision-free AL object IDs for Business Central teams and AI agents (GitHub Copilot, Claude Code, Codex). The registry lives in your own Git repository: no server, no configuration.",
+  "icon": "icon.png",
+  "version": "1.0.0",
+  "publisher": "federicoproce",
+  "author": {
+    "name": "Federico Proce"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/federicoproce/al-id-sentinel.git"
+  },
+  "bugs": {
+    "url": "https://github.com/federicoproce/al-id-sentinel/issues"
+  },
+  "homepage": "https://github.com/federicoproce/al-id-sentinel#readme",
+  "galleryBanner": {
+    "color": "#0B1F2A",
+    "theme": "dark"
+  },
+  "keywords": [
+    "al",
+    "business central",
+    "dynamics 365",
+    "bc",
+    "object id",
+    "id ranges",
+    "copilot",
+    "ai agents",
+    "claude code",
+    "git"
+  ],
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "AI",
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/app.json",
+    "onLanguage:al"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "alIdSentinel.allocate",
+        "title": "AL ID Sentinel: Reserve next ID and insert at cursor"
+      },
+      {
+        "command": "alIdSentinel.sync",
+        "title": "AL ID Sentinel: Sync registry with selected branches"
+      },
+      {
+        "command": "alIdSentinel.allocateField",
+        "title": "AL ID Sentinel: Reserve next field ID and insert at cursor"
+      },
+      {
+        "command": "alIdSentinel.loadLicense",
+        "title": "AL ID Sentinel: Load license file…",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "alIdSentinel.refreshLicense",
+        "title": "AL ID Sentinel: Refresh license panel",
+        "icon": "$(refresh)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "alIdSentinel",
+          "title": "AL ID Sentinel",
+          "icon": "media/sentinel.svg"
+        }
+      ]
+    },
+    "views": {
+      "alIdSentinel": [
+        {
+          "id": "alIdSentinel.license",
+          "name": "License"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "alIdSentinel.license",
+        "contents": "No license loaded for this project.\n[Load license…](command:alIdSentinel.loadLicense)",
+        "when": "alIdSentinel.licenseState == 'no-license'"
+      },
+      {
+        "view": "alIdSentinel.license",
+        "contents": "The ID registry is not available yet: run Sync to create it.",
+        "when": "alIdSentinel.licenseState == 'no-registry'"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "alIdSentinel.loadLicense",
+          "when": "view == alIdSentinel.license",
+          "group": "navigation@1"
+        },
+        {
+          "command": "alIdSentinel.refreshLicense",
+          "when": "view == alIdSentinel.license",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AL ID Sentinel",
+      "properties": {
+        "alIdSentinel.fieldIds.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "window",
+          "description": "Reserve table field IDs in the team registry (file AL-Field-IDs.md on the registry branch). Off = the field feature is fully inactive. Commit this setting (.vscode/settings.json or the .code-workspace file) so the whole team and the CLI agree."
+        },
+        "alIdSentinel.fieldIds.tables": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "default": [],
+          "scope": "window",
+          "description": "Table numbers whose field IDs are managed (fields of the table and of its table extensions). Empty = no table. Run Sync after changing it."
+        },
+        "alIdSentinel.fieldIds.allTables": {
+          "type": "boolean",
+          "default": false,
+          "scope": "window",
+          "description": "Manage the field IDs of every table. When true it overrides `tables`. Run Sync after changing it."
+        },
+        "alIdSentinel.fieldIds.step": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "scope": "window",
+          "description": "Distance between consecutive field IDs: the next field is the highest used one of the table in the app plus this step."
+        },
+        "alIdSentinel.license.criticalFree": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 0,
+          "scope": "window",
+          "description": "License panel: an object type with this many free IDs or fewer is shown in red."
+        },
+        "alIdSentinel.license.warningPercent": {
+          "type": "integer",
+          "default": 20,
+          "minimum": 0,
+          "maximum": 100,
+          "scope": "window",
+          "description": "License panel: an object type with this percentage of its IDs free, or less, is shown in yellow."
+        }
+      }
+    },
+    "languageModelTools": [
+      {
+        "name": "alIdSentinel_allocateObjectId",
+        "toolReferenceName": "allocateObjectId",
+        "displayName": "Reserve AL object ID",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(key)",
+        "userDescription": "Reserves collision-free AL object IDs in the team's shared registry.",
+        "modelDescription": "ALWAYS call this tool before creating any new AL object (table, page, codeunit, report, enum, extension objects, ...). It atomically reserves the next free object ID for the app that will contain the new file, checking the team's shared registry, every app of the repository and all branches, so no two developers or agents ever get the same ID. NEVER invent, guess or increment object IDs yourself, and never replace the returned ID with one found by searching the workspace. Pass targetFilePath = the full path of the .al file you are about to create. Returns the reserved ID(s); use exactly those in the object declaration(s).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "objectType": {
+              "type": "string",
+              "enum": [
+                "table",
+                "tableextension",
+                "page",
+                "pageextension",
+                "codeunit",
+                "report",
+                "reportextension",
+                "query",
+                "xmlport",
+                "enum",
+                "enumextension",
+                "permissionset",
+                "permissionsetextension"
+              ],
+              "description": "AL object type keyword."
+            },
+            "targetFilePath": {
+              "type": "string",
+              "description": "Full path of the .al file that will contain the new object (it may not exist yet). Determines the app."
+            },
+            "count": {
+              "type": "number",
+              "description": "How many IDs to reserve for objects of this type (default 1, max 20)."
+            },
+            "appPath": {
+              "type": "string",
+              "description": "Alternative to targetFilePath: path of the app folder or its app.json."
+            }
+          },
+          "required": [
+            "objectType"
+          ]
+        }
+      },
+      {
+        "name": "alIdSentinel_allocateFieldId",
+        "toolReferenceName": "allocateFieldId",
+        "displayName": "Reserve AL table field ID",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(key)",
+        "userDescription": "Reserves collision-free field IDs of an AL table or table extension in the team's shared registry.",
+        "modelDescription": "ALWAYS call this tool before adding any new field to a table or tableextension (field(<id>; ...)). It atomically reserves the next free field ID of that table for the app that contains the file, checking the team's shared registry, the working tree and all branches, so no two developers or agents ever get the same field ID. NEVER invent, guess or increment field IDs yourself, and never replace the returned ID with one found by searching the workspace. Pass targetFilePath = the full path of the .al file being edited; pass tableId (the table number) or tableName (the name after 'extends') when the file does not declare exactly one table or table extension. If the answer says that field IDs are not managed for the table, choose the ID by hand following the app's idRange and step. Returns the reserved ID(s); use exactly those in the field declaration(s).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "targetFilePath": {
+              "type": "string",
+              "description": "Full path of the .al file that contains (or will contain) the new field(s). Determines the app and, when it declares exactly one table or table extension, the table."
+            },
+            "tableId": {
+              "type": "number",
+              "description": "Number of the table the field belongs to (for a tableextension: the number of the extended table)."
+            },
+            "tableName": {
+              "type": "string",
+              "description": "Alternative to tableId: name of the table, e.g. \"Sales Header\" (for a tableextension: the name after 'extends')."
+            },
+            "count": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "How many field IDs to reserve for this table (default 1, max 20)."
+            }
+          },
+          "required": [
+            "targetFilePath"
+          ]
+        }
+      },
+      {
+        "name": "alIdSentinel_releaseObjectId",
+        "toolReferenceName": "releaseObjectId",
+        "displayName": "Release AL object ID",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(trash)",
+        "userDescription": "Frees the AL object IDs of deleted objects in the team's shared registry.",
+        "modelDescription": "ALWAYS call this tool right after you delete or discard an AL object file (or change the ID of an object) whose ID was reserved in the registry, so the ID does not stay reserved for ever. Pass objectType, ids = the ID(s) the deleted object(s) had, and targetFilePath = the path of the deleted file (it may no longer exist: it only determines the app) or appPath. It deletes the registry rows of those IDs after checking that nothing declares them any more (working tree, other branches, stash): an ID still declared elsewhere is kept and reported as such. NEVER edit the registry files by hand. Do not reuse a released ID for another object: reserve a new one with allocateObjectId.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "objectType": {
+              "type": "string",
+              "enum": [
+                "table",
+                "tableextension",
+                "page",
+                "pageextension",
+                "codeunit",
+                "report",
+                "reportextension",
+                "query",
+                "xmlport",
+                "enum",
+                "enumextension",
+                "permissionset",
+                "permissionsetextension"
+              ],
+              "description": "AL object type keyword."
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 1,
+              "maxItems": 20,
+              "description": "The object ID(s) to release (max 20), all of the same objectType."
+            },
+            "targetFilePath": {
+              "type": "string",
+              "description": "Full path of the deleted .al file (it may not exist any more). Determines the app."
+            },
+            "appPath": {
+              "type": "string",
+              "description": "Alternative to targetFilePath: path of the app folder or its app.json."
+            }
+          },
+          "required": [
+            "objectType",
+            "ids"
+          ]
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test:e2e": "npm run compile && node out/test/e2e.js",
+    "test": "npm run compile && node out/test/behaviour.js && node out/test/release.js && node out/test/concurrency.js && node out/test/fields.js && node out/test/license.js && node out/test/equivalence.js",
+    "package": "npm run compile && npx @vscode/vsce package -o out/"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.95.0",
+    "typescript": "^5.5.0"
+  }
+}

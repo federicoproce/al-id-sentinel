@@ -1,0 +1,13 @@
+.vscode/**
+.github/**
+.superpowers/**
+.claude/**
+src/**
+docs/**
+out/test/**
+**/*.map
+**/*.vsix
+tsconfig.json
+node_modules/**
+.gitignore
+media/icon.svg
