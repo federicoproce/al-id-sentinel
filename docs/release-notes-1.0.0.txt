@@ -1,0 +1,32 @@
+First public release of **AL ID Sentinel**, a VS Code extension that coordinates AL object ID reservations for Business Central developers and their AI agents.
+
+The shared registry lives on a dedicated branch of your own Git repository. No additional server or service is required.
+
+## Highlights
+
+- Reserve object IDs from the target app's `idRanges`, with Git-based coordination and automatic retry when another reservation wins the race.
+- Get the next available ID through IntelliSense or the Command Palette.
+- Let GitHub Copilot reserve and release IDs through native tools.
+- Use the JSON CLI with Claude Code, Codex and scripts.
+- Synchronize IDs from selected remote branches across the repository's apps.
+- Automatically release IDs of deleted or discarded objects when they are no longer declared elsewhere.
+- Optionally manage field IDs for tables and table extensions.
+- Monitor used and available object IDs with the Business Central license panel.
+
+## Installation
+
+1. Download `al-id-sentinel-1.0.0.vsix` from **Assets** below.
+2. In VS Code, open **Extensions**, select **...**, then **Install from VSIX...**.
+3. Open your AL workspace and run **AL ID Sentinel: Sync registry with selected branches** before reserving IDs.
+
+## Requirements and important notes
+
+- VS Code 1.95 or later, Git on PATH, and a repository with an `origin` remote.
+- Write access to the registry branch `users/al-object-ids/al-object-ids`.
+- Node.js is required when using the CLI; Copilot tools require GitHub Copilot agent mode.
+- Coordination depends on using the shared registry and synchronizing the relevant branches. Manually assigned IDs and branches not included in synchronization are not automatically covered.
+- Sync rebuilds the registry and discards existing reservations. Re-initialize it when the team has no outstanding reservations to preserve.
+
+Licensed under Apache License 2.0.
+
+[Documentation](https://github.com/federicoproce/al-id-sentinel#readme) · [Report an issue](https://github.com/federicoproce/al-id-sentinel/issues)
