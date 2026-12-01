@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://marketplace.visualstudio.com/items?itemName=federicoproce.al-id-sentinel"><img alt="Install from Visual Studio Marketplace" src="https://img.shields.io/badge/Visual%20Studio%20Marketplace-Install-007ACC"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
 </p>
 
@@ -37,7 +38,7 @@ dedicated branch of the repository you already have. Your Git credentials are th
 
 ## Quick start
 
-1. Install **AL ID Sentinel** from the VS Code Marketplace.
+1. Install [**AL ID Sentinel** from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=federicoproce.al-id-sentinel).
 2. Open a workspace with AL apps (folders with an `app.json` that defines `idRanges`).
 3. Run **AL ID Sentinel: Sync registry with selected branches** once (one developer, once per repository). Tick the remote branches
    whose IDs should be known: the registry branch is created and filled from them.
