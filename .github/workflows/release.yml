@@ -1,0 +1,91 @@
+name: Build VSIX and create release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the exact commit and its tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Read and validate the release version
+        id: version
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const pkg = require('./package.json');
+          const lock = require('./package-lock.json');
+          if (pkg.name !== 'al-id-sentinel') {
+            throw new Error('This workflow must run in the AL ID Sentinel repository.');
+          }
+          if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(pkg.version)) {
+            throw new Error('A stable version such as 1.0.1 is required.');
+          }
+          if (pkg.version !== lock.version || pkg.version !== lock.packages[''].version) {
+            throw new Error('package.json and package-lock.json must have the same version.');
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${pkg.version}\ntag=v${pkg.version}\n`);
+          NODE
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Compile and package the extension
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm run compile
+          npx --yes @vscode/vsce@3.9.2 package --out "out/al-id-sentinel-${VERSION}.vsix"
+
+      - name: Save the VSIX as a workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: al-id-sentinel-${{ steps.version.outputs.version }}-${{ github.run_number }}
+          path: out/al-id-sentinel-${{ steps.version.outputs.version }}.vsix
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Create the release for a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists and will be kept. Download this build from the workflow artifacts."
+            exit 0
+          fi
+
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            echo "::error::Tag $TAG already exists without a release. Create its release manually or choose a new version."
+            exit 1
+          fi
+
+          gh release create "$TAG" "out/al-id-sentinel-${VERSION}.vsix" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "AL ID Sentinel $TAG" \
+            --generate-notes
